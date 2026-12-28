@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en" data-light="night">
+<head>
+<meta charset="utf-8">
+<script>
+/* =====================================================================
+   SETTINGS: change these, save, refresh.
+   ===================================================================== */
+window.SETTINGS = {
+  liquid: {
+    quality: "auto",     // "auto" lowers itself on slow phones. Or fix it: 0 (best) to 4 (lightest)
+    push: 1.0,           // how strongly a finger moves the liquid
+    brush: 1.0,          // size of a stroke
+    swirl: 5,            // curls and eddies. 0 is flat, 25 is wild
+    thickness: 0.5,      // how fast movement settles. Higher feels like honey
+    fade: 0.32,          // how fast light fades. Higher clears sooner
+    glow: 1.25,          // brightness of the light
+    burst: 1.0,          // power of hold and release
+    idleAfter: 2.5,      // seconds before it drifts by itself
+    driftSpeed: 1.0
+  },
+  bounce: {
+    stiffness: 1.0,      // higher snaps back faster
+    damping: 1.0,        // lower wobbles longer
+    jelly: 1.0,          // how far the headline letters bend
+    lean: 1.0            // how far the owl leans
+  },
+  colours: {
+    moon: "#FFD166",
+    fingers: ["#7C5CFF", "#3DE8D0", "#FFD166", "#FF8FA3", "#5AA9FF"],  // one per finger
+    sky: [               // [moon position 0 to 1, top colour, bottom colour]
+      [0.00, "#0B1026", "#1C1650"],
+      [0.35, "#1D1658", "#4A35A8"],
+      [0.60, "#5B46C4", "#F08FA6"],
+      [0.80, "#A596FF", "#FFC27A"],
+      [1.00, "#CFC6FF", "#FFD98A"]
+    ]
+  },
+  game: {
+    speed: 1.0,          // how fast pillows drift. 0.7 is relaxed, 1.4 is chaos
+    seconds: 30
+  },
+  ai: {
+    url: "https://kapilamithran-night-owl-mood.static.hf.space",
+    page: "https://huggingface.co/spaces/kapilamithran/night-owl-mood",
+    autoLoad: true,      // false waits for a tap. Phones on data saver or mobile data always wait
+    giveUpAfter: 25      // seconds before the "Open in new tab" message
+  },
+  disco: { taps: 5, seconds: 14 }
+};
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Night Owl: a friendly AI buddy for 3 AM</title>
+<meta name="description" content="Night Owl is a kind, funny, slightly sleepy AI buddy for students who are awake at 3 AM.">
+<meta name="theme-color" content="#0B1026">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%230B1026'/%3E%3Ccircle cx='16' cy='16' r='11' fill='%23FFD166'/%3E%3Ccircle cx='21' cy='13' r='9' fill='%230B1026'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/fluid.js" defer></script>
+<script src="assets/main.js" defer></script>
+<script src="assets/sections.js" defer></script>
+</head>
+<body>
+<canvas id="liquid" aria-hidden="true"></canvas>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <a class="brand" href="#main">Night Owl</a>
+  <nav class="nav" aria-label="Sections"><a href="#moods">Moods</a><a href="#talk">Talk</a><a href="#play">Play</a><a href="#how">How</a><a href="#faq">FAQ</a></nav>
+  <div class="tools">
+    <button class="tool" id="sound" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8z"/><path d="M13.500 7.500q2 2.500 0 5M15.800 5q4 5 0 10"/></svg>Sound</button>
+    <button class="tool" id="calm" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 7q4-4 8 0t8 0M2 13q4-4 8 0t8 0"/></svg>Calm</button>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="words" data-veil>
+    <h1 class="jelly" data-rows="Awake at 3 AM?|So are we.">Awake at 3 AM? So are we.</h1>
+    <p class="sub">A friendly AI buddy for students still up. Stir the light. Hold it, then let go.</p>
+  </div>
+  <div class="stage" id="stage">
+    <svg class="arc" aria-hidden="true"><path id="arc"/></svg>
+    <span class="tip" id="tip" aria-hidden="true">Drag me</span>
+    <div class="moon" id="moon" role="slider" tabindex="0" aria-label="Time of night. Move the moon towards sunrise" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="3:00 AM">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <defs><radialGradient id="mg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FFF3CF"/><stop offset=".55" stop-color="#FFD166"/><stop offset="1" stop-color="#E9A93F"/></radialGradient>
+        <radialGradient id="sg" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#FFFBEA"/><stop offset=".6" stop-color="#FFE08F"/><stop offset="1" stop-color="#FFB454"/></radialGradient>
+        <radialGradient id="hg"><stop offset=".45" stop-color="#FFD166" stop-opacity=".5"/><stop offset="1" stop-color="#FFD166" stop-opacity="0"/></radialGradient></defs>
+        <circle cx="60" cy="60" r="104" fill="url(#hg)"/>
+        <g id="rays" opacity="0" stroke="#FFF3CF" stroke-width="7" stroke-linecap="round"><path d="M132 60L144 60"/><path d="M122 96L133 102"/><path d="M96 122L102 133"/><path d="M60 132L60 144"/><path d="M24 122L18 133"/><path d="M-2 96L-13 102"/><path d="M-12 60L-24 60"/><path d="M-2 24L-13 18"/><path d="M24 -2L18 -13"/><path d="M60 -12L60 -24"/><path d="M96 -2L102 -13"/><path d="M122 24L133 18"/></g>
+        <g id="mooncolour"><circle cx="60" cy="60" r="58" fill="url(#mg)"/><g fill="#DB9A35" opacity=".5"><circle cx="40" cy="42" r="10"/><circle cx="78" cy="34" r="6"/><circle cx="82" cy="70" r="13"/><circle cx="48" cy="84" r="7"/><circle cx="28" cy="66" r="4"/></g></g>
+        <circle id="suncolour" cx="60" cy="60" r="58" fill="url(#sg)" opacity="0"/>
+      </svg>
+    </div>
+    <button class="perch" id="owl" type="button" data-face="idle" aria-label="Hoot the owl. Tap to say hello">
+      <svg viewBox="14 14 238 234" aria-hidden="true">
+        <defs><clipPath id="eL"><circle cx="108" cy="116" r="23"/></clipPath><clipPath id="eR"><circle cx="172" cy="116" r="23"/></clipPath></defs>
+        <g id="lean"><g class="breathe">
+      <!-- his left wing -->
+      <g class="wing wingR">
+        <path d="M196 170c22 0 38 16 41 38 1 8-9 12-15 7l-32-22z" fill="#F4EBDD"/>
+        <path d="M224 204c10-3 17 2 18 10 1 9-2 18-8 18-3 0-4-3-4-6-3 4-8 3-8-2-5 1-8-3-5-8z" fill="#234E5C"/>
+      </g>
+      <!-- hoodie -->
+      <path d="M140 146c48 0 76 22 76 56 0 26-30 36-76 36s-76-10-76-36c0-34 28-56 76-56z" fill="#F4EBDD"/>
+      <path d="M78 226c18 8 40 11 62 11s44-3 62-11" fill="none" stroke="#D9CDB9" stroke-width="4" stroke-linecap="round"/>
+      <path d="M112 224l10-16h36l10 16" fill="none" stroke="#CDBFA8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M126 178v16M154 178v16" stroke="#D9CDB9" stroke-width="4" stroke-linecap="round"/>
+      <path d="M126 194v6M154 194v6" stroke="#FF8FA3" stroke-width="6" stroke-linecap="round"/>
+      <!-- feet -->
+      <g fill="#FFB938"><ellipse cx="108" cy="238" rx="8" ry="6"/><ellipse cx="120" cy="239" rx="8" ry="6"/><ellipse cx="160" cy="239" rx="8" ry="6"/><ellipse cx="172" cy="238" rx="8" ry="6"/></g>
+      <!-- head -->
+      <g id="facemove">
+        <path d="M170 56c-6-14-1-26 8-34 0 9 3 14 7 17 3-7 9-11 16-12-6 8-5 20-13 34z" fill="#1D4350"/>
+        <ellipse cx="140" cy="112" rx="82" ry="66" fill="#2A5E6D"/>
+        <ellipse cx="108" cy="118" rx="38" ry="40" fill="#3E7F8E"/>
+        <ellipse cx="172" cy="118" rx="38" ry="40" fill="#3E7F8E"/>
+        <ellipse cx="140" cy="152" rx="26" ry="18" fill="#3E7F8E"/>
+        <ellipse cx="80" cy="141" rx="13" ry="10" fill="#FF8FA3"/>
+        <ellipse cx="200" cy="141" rx="13" ry="10" fill="#FF8FA3"/>
+        <g clip-path="url(#eL)">
+          <circle cx="108" cy="116" r="23" fill="#fff"/><g class="look"><circle cx="110" cy="117" r="17" fill="#FFC94D"/><circle cx="111" cy="117" r="10" fill="#0B1026"/><circle cx="106" cy="112" r="4" fill="#fff"/></g>
+          <g class="blink"><g class="lid lidL"><rect x="80" y="86" width="56" height="50" fill="#2F6B7B"/><path class="lash" d="M80 136h56" stroke="#0F2A33" stroke-width="5"/></g></g>
+        </g>
+        <g clip-path="url(#eR)">
+          <circle cx="172" cy="116" r="23" fill="#fff"/><g class="look"><circle cx="170" cy="117" r="17" fill="#FFC94D"/><circle cx="169" cy="117" r="10" fill="#0B1026"/><circle cx="164" cy="112" r="4" fill="#fff"/></g>
+          <g class="blink"><g class="lid lidR"><rect x="144" y="86" width="56" height="50" fill="#2F6B7B"/><path class="lash" d="M144 136h56" stroke="#0F2A33" stroke-width="5"/></g></g>
+        </g>
+        <g class="closed" fill="none" stroke="#0F2A33" stroke-width="6" stroke-linecap="round"><path d="M94 122q14-18 28 0"/><path d="M158 122q14-18 28 0"/></g>
+        <g class="doze" fill="none" stroke="#0F2A33" stroke-width="5" stroke-linecap="round"><path d="M94 122q14 10 28 0"/><path d="M158 122q14 10 28 0"/></g>
+        <g fill="none" stroke="#17414D" stroke-width="7" stroke-linecap="round"><path class="brow browL" d="M92 87q14-9 30-4"/><path class="brow browR" d="M158 83q16-5 30 4"/></g>
+        <path d="M140 126c8 0 11 5 9 11-2 5-5 9-9 11-4-2-7-6-9-11-2-6 1-11 9-11z" fill="#FFB938"/>
+        <g fill="none" stroke="#0F2A33" stroke-width="4" stroke-linecap="round">
+          <path class="mouth m-smile" d="M130 155q10 8 20 0"/>
+          <path class="mouth m-flat" d="M133 157h13"/>
+          <path class="mouth m-soft" d="M132 157q8 4 16 0"/>
+          <path class="mouth m-wonky" d="M130 157q6-6 10 0t10-1"/>
+        </g>
+        <ellipse class="mouth m-o" cx="140" cy="157" rx="5" ry="6" fill="#0F2A33"/>
+        <g class="mouth m-grin"><path d="M124 151h32c0 12-7 18-16 18s-16-6-16-18z" fill="#0F2A33"/><path d="M130 164c3-5 17-5 20 0-3 3-6 5-10 5s-7-2-10-5z" fill="#FF8FA3"/></g>
+      </g>
+      <!-- his right wing and mug -->
+      <path d="M84 172c-24 2-40 18-38 36 1 12 16 14 26 8l20-14z" fill="#EDE2D1"/>
+      <g class="steam" fill="none" stroke="#F5F3FF" stroke-width="4" stroke-linecap="round"><path d="M34 172q-6-8 0-15t0-15"/><path d="M49 172q-6-8 0-15t0-15"/></g>
+      <path d="M24 180h36v28q0 8-8 8H32q-8 0-8-8z" fill="#FFC94D"/><path d="M24 180h36v6H24z" fill="#D99A1C"/>
+      <g fill="#234E5C"><ellipse cx="60" cy="191" rx="8" ry="5"/><ellipse cx="61" cy="201" rx="8" ry="5"/><ellipse cx="60" cy="210" rx="7" ry="4.5"/></g>
+      <g class="zzz" fill="#7C5CFF" stroke="#F5F3FF" stroke-width="5" paint-order="stroke" font-family="Bricolage Grotesque,system-ui,sans-serif" font-weight="800"><text x="206" y="62" font-size="20">z</text><text x="222" y="44" font-size="26">z</text><text x="242" y="24" font-size="33">Z</text></g>
+    </g></g>
+      </svg>
+    </button>
+    <div class="say" id="say" role="status" aria-live="polite"><p id="line">3 AM. The snacks are asleep. We are not.</p></div>
+  </div>
+</section>
+
+<section class="moods" id="moods" tabindex="-1">
+  <div class="head" data-veil><h2 class="jelly">Pick a mood. Pop it.</h2>
+  <p>Throw them, squash them, or tap one to hear what the owl thinks.</p></div>
+  <div class="field" id="field" role="group" aria-label="Mood bubbles">
+    <div class="peek" id="peek"><div class="mini" id="moodowl" data-face="idle"></div><div class="say" role="status" aria-live="polite"><p id="moodline">Eight moods. No wrong answers.</p></div></div>
+  </div>
+</section>
+
+<section class="talk wrap" id="talk" tabindex="-1">
+  <div class="head" data-veil><h2 class="jelly">Tell the owl how you feel.</h2>
+  <p>This is the real AI. It reads your mood right here in your browser and answers with one kind line and one tiny action.</p>
+  <p class="hush">The first visit downloads about 75 MB. If you feel unsafe, please skip the owl. Call someone you trust or your local emergency number now.</p></div>
+  <div class="frame" id="frame" data-state="wait">
+    <div class="cover" id="cover">
+      <div class="mini" id="aiowl" data-face="sleep"></div>
+      <p id="aitext" role="status">Shh. The owl is still asleep.</p>
+      <button class="big" id="wake" type="button" hidden>Wake the owl</button>
+      <a class="big" id="newtab" target="_blank" rel="noopener" hidden>Open in new tab</a>
+    </div>
+  </div>
+</section>
+
+<section class="play wrap" id="play" tabindex="-1">
+  <div class="head" data-veil><h2 class="jelly">Keep the owl awake.</h2>
+  <p>Swipe coffee into the owl. Flick pillows away before they land.</p></div>
+  <div class="hud"><p>Time <b id="gtime">30</b></p><p>Score <b id="gscore">0</b></p><p>Best <b id="gbest">0</b></p>
+    <div class="meter" role="img" aria-label="How awake the owl is"><i id="gawake"></i></div></div>
+  <div class="arena" id="arena" data-own-touch>
+    <div class="mini" id="gameowl" data-face="drowsy"></div>
+    <div class="card" id="gcard"><p id="gtext" role="status">30 seconds. One sleepy owl. No pressure.</p><button class="big" id="gstart" type="button">Start</button>
+    <p class="keys">Keyboard: left and right arrows send coffee. A and D push pillows away.</p></div>
+  </div>
+  <template id="mug"><svg class="mug" viewBox="0 0 64 64" aria-hidden="true"><path d="M46 28h5a8 8 0 0 1 0 17h-6" fill="none" stroke="#D99A1C" stroke-width="5"/><path d="M12 22h36v24q0 9-9 9H21q-9 0-9-9z" fill="#FFC94D"/><path d="M12 22h36v7H12z" fill="#7A4A2B"/><g fill="none" stroke="#F5F3FF" stroke-width="3.500" stroke-linecap="round"><path d="M23 16q-4-4 0-8"/><path d="M36 16q-4-4 0-8"/></g></svg></template><template id="pil"><svg class="pil" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 16q24 6 48 0q-5 16 0 33q-24-6-48 0q5-17 0-33z" fill="#B9A8FF"/><path d="M15 22q17 4 34 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".75"/><text x="32" y="43" text-anchor="middle" font-family="Bricolage Grotesque,system-ui" font-weight="800" font-size="17" fill="#3A2A8C">zzz</text></svg></template>
+</section>
+
+<section class="how wrap" id="how" tabindex="-1">
+  <div class="head" data-veil><h2 class="jelly">How it works</h2><p>Three cards. Flick them away.</p>
+  <button class="big soft" id="nextcard" type="button">Next card</button></div>
+  <div class="deck" id="deck">
+    <article class="flick" style="--c:#A996FF"><svg viewBox="0 0 200 110" aria-hidden="true"><rect x="10" y="22" width="180" height="66" rx="30" fill="#F5F3FF"/><path d="M36 46h96M36 64h52" stroke="#0B1026" stroke-width="8" stroke-linecap="round"/><path d="M104 54v20" stroke="#7C5CFF" stroke-width="6" stroke-linecap="round"/></svg><h3>1. You type how you feel</h3><p>One messy sentence is plenty. Spelling is optional at 3 AM.</p></article>
+    <article class="flick" style="--c:#3DE8D0"><svg viewBox="0 0 200 110" aria-hidden="true"><rect x="38" y="12" width="124" height="78" rx="16" fill="#0B1026"/><path d="M22 98h156" stroke="#0B1026" stroke-width="10" stroke-linecap="round"/><path d="M70 58q12-18 24 0t24 0t20-6" fill="none" stroke="#FFD166" stroke-width="7" stroke-linecap="round"/></svg><h3>2. A small AI reads the mood</h3><p>It runs inside your browser. The owl's page sends what you type to no server, and there is no account.</p></article>
+    <article class="flick" style="--c:#FFD166"><svg viewBox="0 0 200 110" aria-hidden="true"><path d="M66 14h68l-9 74q-1 10-11 10H86q-10 0-11-10z" fill="#F5F3FF"/><path d="M71 48q14-8 29 0t29 0l-5 38q-1 7-8 7H84q-7 0-8-7z" fill="#5AA9FF"/></svg><h3>3. The owl answers</h3><p>You get one kind, funny line and one tiny action, like drinking water. Then you decide.</p></article>
+  </div>
+</section>
+
+<section class="faq wrap" id="faq" tabindex="-1">
+  <div class="head" data-veil><h2 class="jelly">Questions at 3 AM</h2></div>
+  <div class="list">
+    <details><summary>Is the owl a therapist?</summary><p>No. The owl is an AI toy with a hoodie. It can cheer you up for a minute, but it can't look after your health. For that, talk to a person you trust or a professional.</p></details>
+    <details><summary>What if I'm not safe?</summary><p>Please contact someone you trust or your local emergency number right now. If your message suggests self-harm, the owl skips the jokes and says the same. That check looks for English phrases and can miss things, so don't wait for it.</p></details>
+    <details><summary>Where does my message go?</summary><p>It stays in your browser. The AI model is downloaded to your device from Hugging Face and runs there. Like any website, the hosts can see that your device asked for the page.</p></details>
+    <details><summary>Why did it get my mood wrong?</summary><p>The AI only learned two feelings, positive and negative. A plain "okay" can confuse it. So can sarcasm, and most languages that aren't English.</p></details>
+    <details><summary>Does it cost anything?</summary><p>No. There is nothing to buy and no sign-up. The first visit downloads about 75 MB, so use Wi-Fi if you can.</p></details>
+    <details><summary>The page feels heavy. What can I do?</summary><p>It lowers its own quality when your device slows down. You can also press Calm, which softens the movement.</p></details>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p class="bye">Now drink some water and go to bed.</p>
+  <p>Said with love, by an owl who won't.</p>
+  <p class="links"><a href="#main">Back to the moon</a><a id="spacelink" href="https://huggingface.co/spaces/kapilamithran/night-owl-mood" target="_blank" rel="noopener">The AI on Hugging Face</a><a href="https://github.com/kapilamithrans-dev/night-owl" target="_blank" rel="noopener">The code on GitHub</a></p>
+  <p class="hush">Night Owl is an AI, not a counselor. In danger? Call your local emergency number.</p>
+</footer>
+<div class="ball" id="ball" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><radialGradient id="bg1" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#B9A8FF"/><stop offset="1" stop-color="#4A31B8"/></radialGradient></defs><circle cx="60" cy="60" r="56" fill="url(#bg1)"/><g fill="none" stroke="#0B1026" stroke-opacity=".35" stroke-width="2.500"><path d="M4 60h112M12 34h96M12 86h96M60 4v112"/><ellipse cx="60" cy="60" rx="22" ry="56"/><ellipse cx="60" cy="60" rx="42" ry="56"/></g></svg></div>
+</body>
+</html>
